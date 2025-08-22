@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Streaming Clone</title>
+    <!-- Tailwind CSS CDN for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Basic fade transition for page changes */
+        .page-transition-enter {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+        }
+        .page-transition-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .hidden-page {
+            display: none;
+        }
+        /* Custom scrollbar for a sleek look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; /* Dark gray */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a5568; /* Slightly lighter gray */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280; /* Even lighter gray on hover */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <!-- Main App Container -->
+    <div id="app-root"></div>
+
+    <script>
+        // State variables (equivalent to React's useState)
+        let selectedPlan = null;
+        let currentPage = 'planSelection'; // 'planSelection', 'movieDisplay', 'myList'
+        let myList = [];
+        let selectedLanguage = 'pt'; // Default language
+
+        // Translations object
+        const translations = {
+            pt: {
+                // PlanSelection translations
+                planSelection: {
+                    welcome: "Bem-vindo",
+                    description: "Descubra um universo de entretenimento. Filmes, séries e conteúdo exclusivo, tudo ao seu alcance. Cancele a qualquer momento, sem complicações.",
+                    choosePlan: "Escolha o seu plano",
+                    inputPlaceholder: "Digite 'basic', 'premium' ou 'gold'",
+                    continueButton: "Continuar",
+                    invalidPlanError: "Tipo de plano não reconhecido. Por favor, digite \"basic\", \"premium\" ou \"gold\".",
+                    basicPlan: {
+                        title: "Basic",
+                        description: "Acesso a filmes e séries em qualidade padrão.",
+                        features: ["Qualidade padrão", "1 tela"]
+                    },
+                    premiumPlan: {
+                        title: "Premium",
+                        description: "Acesso a filmes e séries em HD e 2 telas simultâneas.",
+                        features: ["Qualidade HD", "2 telas"]
+                    },
+                    goldPlan: {
+                        title: "Gold",
+                        description: "Acesso a filmes e séries em 4K, 4 telas e conteúdo exclusivo.",
+                        features: ["Qualidade 4K", "4 telas", "Conteúdo exclusivo"]
+                    },
+                },
+                // MovieDisplay translations
+                movieDisplay: {
+                    home: "Início",
+                    series: "Séries",
+                    movies: "Filmes",
+                    myList: "Minha Lista",
+                    featuredMovie: "Filme em Destaque",
+                    featuredDescription: "Desvende mundos, emoções e histórias inesquecíveis. Prepare-se para uma experiência cinematográfica única!",
+                    watch: "Assistir",
+                    moreInfo: "Mais informações",
+                    moviesForYou: "Filmes para você, plano",
+                    addToMyList: "Adicionar à Lista",
+                    removeFromMyList: "Remover da Lista",
+                },
+                // MyList translations
+                myListScreen: {
+                    myListTitle: "Minha Lista",
+                    emptyList: "Sua lista está vazia. Adicione alguns filmes da página principal!",
+                    back: "Voltar",
+                },
+                // ProfileDropdown translations
+                profileDropdown: {
+                    settings: "Configurações",
+                    help: "Ajuda",
+                    logout: "Sair",
+                },
+                footer: "© 2024 Streaming Clone. Todos os direitos reservados."
+            },
+            en: {
+                // PlanSelection translations
+                planSelection: {
+                    welcome: "Welcome",
+                    description: "Discover a universe of entertainment. Movies, series and exclusive content, all within your reach. Cancel anytime, no complications.",
+                    choosePlan: "Choose your plan",
+                    inputPlaceholder: "Enter 'basic', 'premium' or 'gold'",
+                    continueButton: "Continue",
+                    invalidPlanError: "Plan type not recognized. Please enter \"basic\", \"premium\" or \"gold\".",
+                    basicPlan: {
+                        title: "Basic",
+                        description: "Access to movies and series in standard quality.",
+                        features: ["Standard quality", "1 screen"]
+                    },
+                    premiumPlan: {
+                        title: "Premium",
+                        description: "Access to movies and series in HD and 2 simultaneous screens.",
+                        features: ["HD quality", "2 screens"]
+                    },
+                    goldPlan: {
+                        title: "Gold",
+                        description: "Access to movies and series in 4K, 4 screens and exclusive content.",
+                        features: ["4K quality", "4 screens", "Exclusive content"]
+                    },
+                },
+                // MovieDisplay translations
+                movieDisplay: {
+                    home: "Home",
+                    series: "Series",
+                    movies: "Movies",
+                    myList: "My List",
+                    featuredMovie: "Featured Movie",
+                    featuredDescription: "Uncover worlds, emotions, and unforgettable stories. Get ready for a unique cinematic experience!",
+                    watch: "Watch",
+                    moreInfo: "More Info",
+                    moviesForYou: "Movies for you, plan",
+                    addToMyList: "Add to List",
+                    removeFromMyList: "Remove from List",
+                },
+                // MyList translations
+                myListScreen: {
+                    myListTitle: "My List",
+                    emptyList: "Your list is empty. Add some movies from the main page!",
+                    back: "Back",
+                },
+                // ProfileDropdown translations
+                profileDropdown: {
+                    settings: "Settings",
+                    help: "Help",
+                    logout: "Logout",
+                },
+                footer: "© 2024 Streaming Clone. All rights reserved."
+            },
+            es: {
+                // PlanSelection translations
+                planSelection: {
+                    welcome: "Bienvenido",
+                    description: "Descubre un universo de entretenimiento. Películas, series y contenido exclusivo, todo a tu alcance. Cancela en cualquier momento, sin complicaciones.",
+                    choosePlan: "Elige tu plan",
+                    inputPlaceholder: "Ingrese 'basic', 'premium' o 'gold'",
+                    continueButton: "Continuar",
+                    invalidPlanError: "Tipo de plan no reconocido. Por favor, ingrese \"basic\", \"premium\" o \"gold\".",
+                    basicPlan: {
+                        title: "Básico",
+                        description: "Acceso a películas y series en calidad estándar.",
+                        features: ["Calidad estándar", "1 pantalla"]
+                    },
+                    premiumPlan: {
+                        title: "Premium",
+                        description: "Acceso a películas y series en HD y 2 pantallas simultáneas.",
+                        features: ["Calidad HD", "2 pantallas"]
+                    },
+                    goldPlan: {
+                        title: "Gold",
+                        description: "Acceso a películas y series en 4K, 4 pantallas y contenido exclusivo.",
+                        features: ["Calidad 4K", "4 pantallas", "Contenido exclusivo"]
+                    },
+                },
+                // MovieDisplay translations
+                movieDisplay: {
+                    home: "Inicio",
+                    series: "Series",
+                    movies: "Películas",
+                    myList: "Mi Lista",
+                    featuredMovie: "Película Destacada",
+                    featuredDescription: "Descubre mundos, emociones e historias inolvidables. ¡Prepárate para una experiencia cinematográfica única!",
+                    watch: "Ver",
+                    moreInfo: "Más Información",
+                    moviesForYou: "Películas para ti, plan",
+                    addToMyList: "Añadir a la Lista",
+                    removeFromMyList: "Eliminar de la Lista",
+                },
+                // MyList translations
+                myListScreen: {
+                    myListTitle: "Mi Lista",
+                    emptyList: "Tu lista está vacía. ¡Añade algunas películas de la página principal!",
+                    back: "Volver",
+                },
+                // ProfileDropdown translations
+                profileDropdown: {
+                    settings: "Configuraciones",
+                    help: "Ayuda",
+                    logout: "Cerrar Sesión",
+                },
+                footer: "© 2024 Streaming Clone. Todos los derechos reservados."
+            }
+        };
+
+        const moviesData = [
+            {
+                title: 'Aventura Espacial',
+                genre: 'Ficção Científica',
+                imageUrl: 'https://placehold.co/300x450/1f2937/d1d5db?text=Aventura+Espacial',
+                description: 'Uma jornada épica pelo cosmos em busca de novos mundos.',
+            },
+            {
+                title: 'O Mistério da Floresta',
+                genre: 'Suspense',
+                imageUrl: 'https://placehold.co/300x450/1f2937/d1d5db?text=O+Mistério+da+Floresta',
+                description: 'Segredos antigos são revelados em uma floresta misteriosa.',
+            },
+            {
+                title: 'A Cidade Invisível',
+                genre: 'Fantasia',
+                imageUrl: 'https://placehold.co/300x450/1f2937/d1d5db?text=A+Cidade+Invisível',
+                description: 'Um detetive descobre um mundo secreto habitado por criaturas míticas.',
+            },
+            {
+                title: 'Corrida Contra o Tempo',
+                genre: 'Ação',
+                imageUrl: 'https://placehold.co/300x450/1f2937/d1d5db?text=Corrida+Contra+o+Tempo',
+                description: 'Uma corrida implacável para salvar o mundo de um desastre iminente.',
+            },
+            {
+                title: 'O Reino Escondido',
+                genre: 'Animação',
+                imageUrl: 'https://placehold.co/300x450/1f2937/d1d5db?text=O+Reino+Escondido',
+                description: 'Uma jovem descobre um reino mágico e precisa protegê-lo.',
+            },
+            {
+                title: 'O Legado Antigo',
+                genre: 'Aventura',
+                imageUrl: 'https://placehold.co/300x450/1f2937/d1d5db?text=O+Legado+Antigo',
+                description: 'Uma busca por um artefato lendário que pode mudar o destino da humanidade.',
+            },
+        ];
+
+        // --- Utility Functions ---
+        function updateDOM() {
+            const appRoot = document.getElementById('app-root');
+            const currentTranslation = translations[selectedLanguage];
+            let content = '';
+
+            switch (currentPage) {
+                case 'planSelection':
+                    content = generatePlanSelectionHTML(currentTranslation);
+                    break;
+                case 'movieDisplay':
+                    content = generateMovieDisplayHTML(currentTranslation);
+                    break;
+                case 'myList':
+                    content = generateMyListHTML(currentTranslation);
+                    break;
+                default:
+                    content = generatePlanSelectionHTML(currentTranslation);
+                    break;
+            }
+            appRoot.innerHTML = content;
+            addEventListeners(); // Re-add event listeners after DOM update
+        }
+
+        function addEventListeners() {
+            // Plan Selection Page Events
+            if (currentPage === 'planSelection') {
+                const planInput = document.getElementById('planInput');
+                const continueButton = document.getElementById('continueButton');
+                const languageSelect = document.getElementById('languageSelect');
+
+                if (continueButton) {
+                    continueButton.onclick = handleInputPlan;
+                }
+                if (planInput) {
+                    planInput.onkeypress = (e) => {
+                        if (e.key === 'Enter') handleInputPlan();
+                    };
+                }
+                if (languageSelect) {
+                    languageSelect.onchange = (e) => {
+                        selectedLanguage = e.target.value;
+                        updateDOM();
+                    };
+                }
+            }
+
+            // Movie Display Page Events
+            if (currentPage === 'movieDisplay') {
+                const homeBtn = document.getElementById('homeBtn');
+                const seriesBtn = document.getElementById('seriesBtn');
+                const moviesBtn = document.getElementById('moviesBtn');
+                const myListBtn = document.getElementById('myListBtn');
+                const profileBtn = document.getElementById('profileBtn');
+                const profileSettings = document.getElementById('profileSettings');
+                const profileHelp = document.getElementById('profileHelp');
+                const profileLogout = document.getElementById('profileLogout');
+
+                if (homeBtn) homeBtn.onclick = () => alert('Ir para Início');
+                if (seriesBtn) seriesBtn.onclick = () => alert('Ir para Séries');
+                if (moviesBtn) moviesBtn.onclick = () => alert('Ir para Filmes');
+                if (myListBtn) myListBtn.onclick = () => setPage('myList');
+
+                if (profileBtn) {
+                    profileBtn.onclick = () => {
+                        const dropdown = document.getElementById('profileDropdown');
+                        if (dropdown) dropdown.classList.toggle('hidden');
+                    };
+                    document.addEventListener('click', (event) => {
+                        const dropdown = document.getElementById('profileDropdown');
+                        if (profileBtn && !profileBtn.contains(event.target) && dropdown && !dropdown.contains(event.target)) {
+                            dropdown.classList.add('hidden');
+                        }
+                    });
+                }
+                if (profileSettings) profileSettings.onclick = () => alert('Abrir Configurações');
+                if (profileHelp) profileHelp.onclick = () => alert('Abrir Ajuda');
+                if (profileLogout) profileLogout.onclick = handleLogout;
+
+                document.querySelectorAll('.add-to-list-btn').forEach(button => {
+                    button.onclick = (event) => {
+                        const movieTitle = event.target.dataset.movieTitle;
+                        const movie = moviesData.find(m => m.title === movieTitle);
+                        if (movie) {
+                            addToMyList(movie);
+                            updateDOM(); // Re-render to update button state
+                        }
+                    };
+                });
+                document.querySelectorAll('.remove-from-list-btn').forEach(button => {
+                    button.onclick = (event) => {
+                        const movieTitle = event.target.dataset.movieTitle;
+                        const movie = moviesData.find(m => m.title === movieTitle);
+                        if (movie) {
+                            removeFromMyList(movie);
+                            updateDOM(); // Re-render to update button state
+                        }
+                    };
+                });
+            }
+
+            // My List Page Events
+            if (currentPage === 'myList') {
+                const backBtn = document.getElementById('backBtn');
+                const profileBtn = document.getElementById('profileBtn');
+                const profileSettings = document.getElementById('profileSettings');
+                const profileHelp = document.getElementById('profileHelp');
+                const profileLogout = document.getElementById('profileLogout');
+
+                if (backBtn) backBtn.onclick = () => setPage('movieDisplay');
+
+                if (profileBtn) {
+                    profileBtn.onclick = () => {
+                        const dropdown = document.getElementById('profileDropdown');
+                        if (dropdown) dropdown.classList.toggle('hidden');
+                    };
+                     document.addEventListener('click', (event) => {
+                        const dropdown = document.getElementById('profileDropdown');
+                        if (profileBtn && !profileBtn.contains(event.target) && dropdown && !dropdown.contains(event.target)) {
+                            dropdown.classList.add('hidden');
+                        }
+                    });
+                }
+                if (profileSettings) profileSettings.onclick = () => alert('Abrir Configurações');
+                if (profileHelp) profileHelp.onclick = () => alert('Abrir Ajuda');
+                if (profileLogout) profileLogout.onclick = handleLogout;
+
+                document.querySelectorAll('.remove-from-list-btn').forEach(button => {
+                    button.onclick = (event) => {
+                        const movieTitle = event.target.dataset.movieTitle;
+                        const movie = myList.find(m => m.title === movieTitle);
+                        if (movie) {
+                            removeFromMyList(movie);
+                            updateDOM(); // Re-render to update list
+                        }
+                    };
+                });
+            }
+        }
+
+        function setPage(page) {
+            currentPage = page;
+            updateDOM();
+        }
+
+        function handleInputPlan() {
+            const planInput = document.getElementById('planInput');
+            const errorElement = document.getElementById('planError');
+            const normalizedInput = planInput.value.toLowerCase().trim();
+            const currentTranslation = translations[selectedLanguage];
+
+            if (['basic', 'premium', 'gold'].includes(normalizedInput)) {
+                selectedPlan = normalizedInput;
+                errorElement.textContent = '';
+                setPage('movieDisplay');
+            } else {
+                errorElement.textContent = currentTranslation.planSelection.invalidPlanError;
+            }
+        }
+
+        function handleLogout() {
+            selectedPlan = null;
+            myList = [];
+            setPage('planSelection');
+        }
+
+        function addToMyList(movie) {
+            if (!myList.some(item => item.title === movie.title)) {
+                myList.push(movie);
+            }
+        }
+
+        function removeFromMyList(movie) {
+            myList = myList.filter(item => item.title !== movie.title);
+        }
+
+        // --- HTML Generation Functions ---
+        function generateProfileDropdownHTML(currentTranslation) {
+            return `
+                <div class="relative" id="profileDropdownContainer">
+                    <button id="profileBtn" class="p-2 rounded-full bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-300" aria-label="Menu de perfil">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </button>
+                    <div id="profileDropdown" class="absolute hidden right-0 mt-2 w-48 bg-gray-800 rounded-md shadow-lg py-1 z-20">
+                        <a href="#" id="profileSettings" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700 hover:text-white transition duration-200">${currentTranslation.profileDropdown.settings}</a>
+                        <a href="#" id="profileHelp" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700 hover:text-white transition duration-200">${currentTranslation.profileDropdown.help}</a>
+                        <button id="profileLogout" class="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition duration-200">
+                            ${currentTranslation.profileDropdown.logout}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generatePlanSelectionHTML(currentTranslation) {
+            return `
+                <div class="min-h-screen bg-gradient-to-b from-gray-900 to-blue-950 text-white flex flex-col items-center justify-center p-4 font-inter">
+                    <header class="absolute top-0 right-0 p-4 flex items-center space-x-4 z-10">
+                        <select id="languageSelect" class="bg-gray-800 text-white p-2 rounded-md border border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-300">
+                            <option value="pt" ${selectedLanguage === 'pt' ? 'selected' : ''}>Português</option>
+                            <option value="en" ${selectedLanguage === 'en' ? 'selected' : ''}>English</option>
+                            <option value="es" ${selectedLanguage === 'es' ? 'selected' : ''}>Español</option>
+                        </select>
+                    </header>
+
+                    <main class="flex flex-col items-center justify-center w-full max-w-4xl text-center px-4">
+                        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 text-blue-300 drop-shadow-lg">${currentTranslation.planSelection.welcome}</h1>
+                        <p class="text-lg md:text-xl mb-8 text-gray-200 leading-relaxed max-w-2xl">
+                            ${currentTranslation.planSelection.description}
+                        </p>
+
+                        <div class="w-full max-w-md bg-gray-800 p-8 rounded-lg shadow-2xl border border-gray-700">
+                            <h2 class="text-2xl font-bold mb-6 text-blue-400">${currentTranslation.planSelection.choosePlan}</h2>
+                            <input
+                                type="text"
+                                id="planInput"
+                                value=""
+                                placeholder="${currentTranslation.planSelection.inputPlaceholder}"
+                                class="p-3 bg-gray-700 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 w-full mb-4 text-center"
+                            />
+                            <button
+                                id="continueButton"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 shadow-lg w-full"
+                            >
+                                ${currentTranslation.planSelection.continueButton}
+                            </button>
+                            <p id="planError" class="text-red-400 mt-4 text-sm"></p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full mt-12">
+                            <div class="bg-gray-800 rounded-lg p-6 flex flex-col items-center transform transition duration-300 hover:scale-105 hover:shadow-2xl border border-gray-700 hover:border-blue-500">
+                                <h3 class="text-2xl font-semibold mb-4 text-blue-400">${currentTranslation.planSelection.basicPlan.title}</h3>
+                                <p class="text-gray-300 mb-4 text-center">${currentTranslation.planSelection.basicPlan.description}</p>
+                                <ul class="text-gray-400 text-sm text-left w-full mb-6 space-y-2">
+                                    ${currentTranslation.planSelection.basicPlan.features.map(feature => `
+                                        <li class="flex items-center"><svg class="w-5 h-5 mr-2 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path></svg>${feature}</li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+
+                            <div class="bg-gray-800 rounded-lg p-6 flex flex-col items-center transform transition duration-300 hover:scale-105 hover:shadow-2xl border border-gray-700 hover:border-blue-500">
+                                <h3 class="text-2xl font-semibold mb-4 text-blue-400">${currentTranslation.planSelection.premiumPlan.title}</h3>
+                                <p class="text-gray-300 mb-4 text-center">${currentTranslation.planSelection.premiumPlan.description}</p>
+                                <ul class="text-gray-400 text-sm text-left w-full mb-6 space-y-2">
+                                    ${currentTranslation.planSelection.premiumPlan.features.map(feature => `
+                                        <li class="flex items-center"><svg class="w-5 h-5 mr-2 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path></svg>${feature}</li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+
+                            <div class="bg-gray-800 rounded-lg p-6 flex flex-col items-center transform transition duration-300 hover:scale-105 hover:shadow-2xl border border-gray-700 hover:border-blue-500">
+                                <h3 class="text-2xl font-semibold mb-4 text-blue-400">${currentTranslation.planSelection.goldPlan.title}</h3>
+                                <p class="text-gray-300 mb-4 text-center">${currentTranslation.planSelection.goldPlan.description}</p>
+                                <ul class="text-gray-400 text-sm text-left w-full mb-6 space-y-2">
+                                    ${currentTranslation.planSelection.goldPlan.features.map(feature => `
+                                        <li class="flex items-center"><svg class="w-5 h-5 mr-2 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path></svg>${feature}</li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </main>
+                    <footer class="absolute bottom-0 w-full py-4 text-gray-500 text-center text-sm">
+                        <p>${currentTranslation.footer}</p>
+                    </footer>
+                </div>
+            `;
+        }
+
+        function generateMovieDisplayHTML(currentTranslation) {
+            const profileDropdownHtml = generateProfileDropdownHTML(currentTranslation);
+            return `
+                <div class="min-h-screen bg-gray-900 text-white p-4 font-inter">
+                    <header class="p-4 flex justify-between items-center bg-gray-900 z-10">
+                        <div class="flex items-center">
+                            <img src="https://placehold.co/40x40/3B82F6/FFFFFF?text=P" alt="Streaming Clone Logo" class="h-10 w-10 rounded-full mr-2" />
+                        </div>
+                        <nav class="flex items-center space-x-6">
+                            <a href="#" id="homeBtn" class="text-white hover:text-blue-300 transition duration-300">${currentTranslation.movieDisplay.home}</a>
+                            <a href="#" id="seriesBtn" class="text-white hover:text-blue-300 transition duration-300">${currentTranslation.movieDisplay.series}</a>
+                            <a href="#" id="moviesBtn" class="text-white hover:text-blue-300 transition duration-300">${currentTranslation.movieDisplay.movies}</a>
+                            <button id="myListBtn" class="text-white hover:text-blue-300 transition duration-300">${currentTranslation.movieDisplay.myList}</button>
+                            ${profileDropdownHtml}
+                        </nav>
+                    </header>
+
+                    <section class="relative h-96 bg-cover bg-center flex items-center justify-center text-center p-4 rounded-lg my-6" style="background-image: url('https://placehold.co/1200x500/1A202C/E2E8F0?text=Filme+em+Destaque')">
+                        <div class="absolute inset-0 bg-black opacity-60 rounded-lg"></div>
+                        <div class="relative z-10 max-w-2xl">
+                            <h2 class="text-4xl md:text-6xl font-bold mb-4">${currentTranslation.movieDisplay.featuredMovie}</h2>
+                            <p class="text-lg md:text-xl mb-6 text-gray-300">
+                                ${currentTranslation.movieDisplay.featuredDescription}
+                            </p>
+                            <div class="flex justify-center space-x-4">
+                                <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 shadow-lg">
+                                    <svg class="w-5 h-5 inline-block mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"></path></svg>
+                                    ${currentTranslation.movieDisplay.watch}
+                                </button>
+                                <button class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-full transition duration-300 transform hover:scale-105 shadow-lg">
+                                    <svg class="w-5 h-5 inline-block mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"></path></svg>
+                                    ${currentTranslation.movieDisplay.moreInfo}
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="py-12 container mx-auto">
+                        <h2 class="text-3xl font-bold mb-6 text-blue-400">${currentTranslation.movieDisplay.moviesForYou}, plano ${selectedPlan}</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                            ${moviesData.map(movie => {
+                                const isInMyList = myList.some(item => item.title === movie.title);
+                                return `
+                                    <div class="bg-gray-800 rounded-lg overflow-hidden transform transition duration-300 hover:scale-105 hover:shadow-xl relative">
+                                        <img
+                                            src="${movie.imageUrl}"
+                                            alt="${movie.title}"
+                                            class="w-full h-48 object-cover"
+                                            onerror="this.onerror=null; this.src='https://placehold.co/300x450/000000/FFFFFF?text=Filme';"
+                                        />
+                                        <div class="p-4">
+                                            <h3 class="text-lg font-bold mb-1">${movie.title}</h3>
+                                            <p class="text-gray-400 text-sm mb-2">${movie.genre}</p>
+                                            ${isInMyList ? `
+                                                <button
+                                                    data-movie-title="${movie.title}"
+                                                    class="mt-3 bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded-full text-sm transition duration-300 remove-from-list-btn"
+                                                >
+                                                    ${currentTranslation.movieDisplay.removeFromMyList}
+                                                </button>
+                                            ` : `
+                                                <button
+                                                    data-movie-title="${movie.title}"
+                                                    class="mt-3 bg-blue-600 hover:bg-blue-700 text-white py-1 px-3 rounded-full text-sm transition duration-300 add-to-list-btn"
+                                                >
+                                                    ${currentTranslation.movieDisplay.addToMyList}
+                                                </button>
+                                            `}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+
+                    <footer class="py-8 text-gray-500 text-center text-sm">
+                        <p>${currentTranslation.footer}</p>
+                    </footer>
+                </div>
+            `;
+        }
+
+        function generateMyListHTML(currentTranslation) {
+            const profileDropdownHtml = generateProfileDropdownHTML(currentTranslation);
+            return `
+                <div class="min-h-screen bg-gray-900 text-white p-4 font-inter">
+                    <header class="p-4 flex justify-between items-center bg-gray-900 z-10">
+                        <div class="flex items-center">
+                            <img src="https://placehold.co/40x40/3B82F6/FFFFFF?text=P" alt="Streaming Clone Logo" class="h-10 w-10 rounded-full mr-2" />
+                        </div>
+                        <nav class="flex items-center space-x-6">
+                            <button id="backBtn" class="text-white hover:text-blue-300 transition duration-300">${currentTranslation.myListScreen.back}</button>
+                            ${profileDropdownHtml}
+                        </nav>
+                    </header>
+
+                    <main class="container mx-auto py-12">
+                        <h1 class="text-4xl font-bold mb-8 text-center text-blue-400">${currentTranslation.myListScreen.myListTitle}</h1>
+                        ${myList.length === 0 ? `
+                            <p class="text-center text-gray-400">${currentTranslation.myListScreen.emptyList}</p>
+                        ` : `
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                                ${myList.map(movie => `
+                                    <div class="bg-gray-800 rounded-lg overflow-hidden transform transition duration-300 hover:scale-105 hover:shadow-xl relative">
+                                        <img
+                                            src="${movie.imageUrl}"
+                                            alt="${movie.title}"
+                                            class="w-full h-48 object-cover"
+                                            onerror="this.onerror=null; this.src='https://placehold.co/300x450/000000/FFFFFF?text=Filme';"
+                                        />
+                                        <div class="p-4">
+                                            <h3 class="text-lg font-bold mb-1">${movie.title}</h3>
+                                            <p class="text-gray-400 text-sm mb-2">${movie.genre}</p>
+                                            <button
+                                                data-movie-title="${movie.title}"
+                                                class="mt-3 bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded-full text-sm transition duration-300 remove-from-list-btn"
+                                            >
+                                                ${currentTranslation.movieDisplay.removeFromMyList}
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `}
+                    </main>
+
+                    <footer class="py-8 text-gray-500 text-center text-sm">
+                        <p>${currentTranslation.footer}</p>
+                    </footer>
+                </div>
+            `;
+        }
+
+        // Initial render when the DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', updateDOM);
+    </script>
+</body>
+</html>
